@@ -525,6 +525,49 @@
     </div>
   </div>
 
+  <!-- SKRIP LOGIN MANDIRI (LANGSUNG AKTIF) -->
+  <script>
+    (function () {
+      var PIN_RAHASIA = "220403";
+      var lockScreen = document.getElementById("lockScreen");
+      var pinInput = document.getElementById("pinInput");
+      var btnUnlock = document.getElementById("btnUnlock");
+      var lockError = document.getElementById("lockError");
+      var badge = document.getElementById("jsReadyBadge");
+
+      try {
+        if (sessionStorage.getItem("kdmm_unlocked") === "true") {
+          lockScreen.style.display = "none";
+        }
+      } catch (e) {}
+
+      function prosesLogin() {
+        var val = (pinInput.value || "").trim();
+        if (val === PIN_RAHASIA) {
+          try { sessionStorage.setItem("kdmm_unlocked", "true"); } catch (e) {}
+          lockScreen.style.display = "none";
+          lockError.style.display = "none";
+        } else {
+          lockError.style.display = "block";
+        }
+      }
+
+      btnUnlock.onclick = prosesLogin;
+      pinInput.onkeydown = function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          prosesLogin();
+        }
+      };
+
+      if (badge) {
+        badge.textContent = "Siap digunakan • v2.2";
+        badge.style.color = "#1b5e20";
+        badge.style.fontWeight = "bold";
+      }
+    })();
+  </script>
+
   <!-- PANEL INPUT DATA -->
   <div class="editor-panel">
     <div class="editor-header">
@@ -704,40 +747,17 @@
   </div>
 
   <script>
-    const PIN_RAHASIA = "220403";
-
-    function safeGetSession(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
-    function safeSetSession(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
-    function safeRemoveSession(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
     function safeGetLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function safeSetLocal(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
     function safeRemoveLocal(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-    function checkLock() {
-      if (safeGetSession("kdmm_unlocked") === "true") {
-        document.getElementById("lockScreen").style.display = "none";
-      }
-    }
-
-    function unlockApp() {
-      const inputEl = document.getElementById("pinInput");
-      const val = (inputEl ? inputEl.value : "").trim();
-      if (val === PIN_RAHASIA) {
-        safeSetSession("kdmm_unlocked", "true");
-        document.getElementById("lockScreen").style.display = "none";
-        document.getElementById("lockError").style.display = "none";
-      } else {
-        document.getElementById("lockError").style.display = "block";
-      }
-    }
-
     function lockApp() {
-      safeRemoveSession("kdmm_unlocked");
+      try { sessionStorage.removeItem("kdmm_unlocked"); } catch (e) {}
       document.getElementById("pinInput").value = "";
       document.getElementById("lockScreen").style.display = "flex";
     }
 
-    let items = [
+    var items = [
       { periode: "17 Agustus 2026", menu: "18 Agustus 2026 (3B)", tagihan: 3452950, ket: "Nota terlampir No. T135" },
       { periode: "19 Agustus 2026", menu: "20 Agustus 2026 (3B)", tagihan: 3717800, ket: "Nota terlampir No. T136" },
       { periode: "17 Agustus 2026", menu: "18 Agustus 2026 (Siswa)", tagihan: 15631100, ket: "Nota terlampir No. T137" }
@@ -745,11 +765,11 @@
 
     function escapeHtml(str) {
       return String(str == null ? "" : str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function formatAngka(num) {
@@ -757,49 +777,48 @@
     }
 
     function renderEditor() {
-      const container = document.getElementById("itemsContainer");
+      var container = document.getElementById("itemsContainer");
       container.innerHTML = "";
-      items.forEach((item, index) => {
-        const card = document.createElement("div");
+      items.forEach(function (item, index) {
+        var card = document.createElement("div");
         card.className = "item-card";
-        card.innerHTML = `
-          <div class="item-card-header">
-            <span>Baris #${index + 1}</span>
-            <button type="button" class="btn btn-danger" onclick="removeItem(${index})">Hapus</button>
-          </div>
-          <div class="item-grid-2">
-            <div class="field-mini">
-              <label>Periode</label>
-              <input type="text" value="${escapeHtml(item.periode)}" oninput="updateItem(${index}, 'periode', this.value)" />
-            </div>
-            <div class="field-mini">
-              <label>Penyajian Menu / Ops</label>
-              <input type="text" value="${escapeHtml(item.menu)}" oninput="updateItem(${index}, 'menu', this.value)" />
-            </div>
-          </div>
-          <div class="item-grid-2" style="margin-bottom: 0;">
-            <div class="field-mini">
-              <label>Jumlah Tagihan (Rp)</label>
-              <input type="number" value="${item.tagihan}" oninput="updateItem(${index}, 'tagihan', parseFloat(this.value))" />
-            </div>
-            <div class="field-mini">
-              <label>Keterangan</label>
-              <input type="text" value="${escapeHtml(item.ket)}" oninput="updateItem(${index}, 'ket', this.value)" />
-            </div>
-          </div>
-        `;
+        card.innerHTML =
+          '<div class="item-card-header">' +
+            '<span>Baris #' + (index + 1) + '</span>' +
+            '<button type="button" class="btn btn-danger" onclick="removeItem(' + index + ')">Hapus</button>' +
+          '</div>' +
+          '<div class="item-grid-2">' +
+            '<div class="field-mini">' +
+              '<label>Periode</label>' +
+              '<input type="text" value="' + escapeHtml(item.periode) + '" oninput="updateItem(' + index + ', \'periode\', this.value)" />' +
+            '</div>' +
+            '<div class="field-mini">' +
+              '<label>Penyajian Menu / Ops</label>' +
+              '<input type="text" value="' + escapeHtml(item.menu) + '" oninput="updateItem(' + index + ', \'menu\', this.value)" />' +
+            '</div>' +
+          '</div>' +
+          '<div class="item-grid-2" style="margin-bottom: 0;">' +
+            '<div class="field-mini">' +
+              '<label>Jumlah Tagihan (Rp)</label>' +
+              '<input type="number" value="' + (item.tagihan || 0) + '" oninput="updateItem(' + index + ', \'tagihan\', parseFloat(this.value))" />' +
+            '</div>' +
+            '<div class="field-mini">' +
+              '<label>Keterangan</label>' +
+              '<input type="text" value="' + escapeHtml(item.ket) + '" oninput="updateItem(' + index + ', \'ket\', this.value)" />' +
+            '</div>' +
+          '</div>';
         container.appendChild(card);
       });
     }
 
     function render() {
-      const noSurat = document.getElementById("inNoSurat").value;
-      const tanggalSurat = document.getElementById("inTanggalSurat").value;
-      const lampiran = document.getElementById("inLampiran").value;
-      const perihal = document.getElementById("inPerihal").value;
-      const kepada = document.getElementById("inKepada").value;
-      const poin1 = document.getElementById("inPoin1").value;
-      const poin2 = document.getElementById("inPoin2").value;
+      var noSurat = document.getElementById("inNoSurat").value;
+      var tanggalSurat = document.getElementById("inTanggalSurat").value;
+      var lampiran = document.getElementById("inLampiran").value;
+      var perihal = document.getElementById("inPerihal").value;
+      var kepada = document.getElementById("inKepada").value;
+      var poin1 = document.getElementById("inPoin1").value;
+      var poin2 = document.getElementById("inPoin2").value;
 
       document.getElementById("outNoSurat").textContent = noSurat;
       document.getElementById("outTanggalSurat").textContent = tanggalSurat;
@@ -809,38 +828,45 @@
       document.getElementById("outPoin1").textContent = poin1;
       document.getElementById("outPoin2").textContent = poin2;
 
-      const tbody = document.getElementById("outTableBody");
+      var tbody = document.getElementById("outTableBody");
       tbody.innerHTML = "";
-      let grandTotal = 0;
+      var grandTotal = 0;
 
-      items.forEach((item, idx) => {
-        const nilai = item.tagihan || 0;
+      items.forEach(function (item, idx) {
+        var nilai = item.tagihan || 0;
         grandTotal += nilai;
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td class="text-center">${idx + 1}</td>
-          <td>${escapeHtml(item.periode)}</td>
-          <td>${escapeHtml(item.menu)}</td>
-          <td class="rp-cell">Rp</td>
-          <td class="val-cell">${formatAngka(nilai)}</td>
-          <td>${escapeHtml(item.ket)}</td>
-        `;
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td class="text-center">' + (idx + 1) + '</td>' +
+          '<td>' + escapeHtml(item.periode) + '</td>' +
+          '<td>' + escapeHtml(item.menu) + '</td>' +
+          '<td class="rp-cell">Rp</td>' +
+          '<td class="val-cell">' + formatAngka(nilai) + '</td>' +
+          '<td>' + escapeHtml(item.ket) + '</td>';
         tbody.appendChild(tr);
       });
 
       document.getElementById("outGrandTotal").textContent = formatAngka(grandTotal);
 
       safeSetLocal("kdmm_sp_draft", JSON.stringify({
-        noSurat, tanggalSurat, lampiran, perihal, kepada, poin1, poin2, items
+        noSurat: noSurat,
+        tanggalSurat: tanggalSurat,
+        lampiran: lampiran,
+        perihal: perihal,
+        kepada: kepada,
+        poin1: poin1,
+        poin2: poin2,
+        items: items
       }));
     }
 
     function loadSavedDraft() {
       try {
-        const raw = safeGetLocal("kdmm_sp_draft");
+        var raw = safeGetLocal("kdmm_sp_draft");
         if (!raw) return;
-        const draft = JSON.parse(raw);
+        var draft = JSON.parse(raw);
+        if (!draft || typeof draft !== "object") return;
         if (draft.noSurat !== undefined) document.getElementById("inNoSurat").value = draft.noSurat;
         if (draft.tanggalSurat !== undefined) document.getElementById("inTanggalSurat").value = draft.tanggalSurat;
         if (draft.lampiran !== undefined) document.getElementById("inLampiran").value = draft.lampiran;
@@ -853,9 +879,10 @@
     }
 
     function importFromSavedInvoices() {
-      let savedList = [];
+      var savedList = [];
       try {
-        savedList = JSON.parse(safeGetLocal("kdmm_saved_invoices") || "[]");
+        var parsedList = JSON.parse(safeGetLocal("kdmm_saved_invoices") || "[]");
+        if (Array.isArray(parsedList)) savedList = parsedList;
       } catch (e) {
         savedList = [];
       }
@@ -865,14 +892,16 @@
         return;
       }
 
-      items = savedList.map(inv => ({
-        periode: inv.tanggal || "",
-        menu: inv.menu || "",
-        tagihan: inv.total || 0,
-        ket: `Nota terlampir No. ${inv.nota}`
-      }));
+      items = savedList.map(function (inv) {
+        return {
+          periode: inv.tanggal || "",
+          menu: inv.menu || "",
+          tagihan: inv.total || 0,
+          ket: "Nota terlampir No. " + inv.nota
+        };
+      });
 
-      const lastInv = savedList[savedList.length - 1];
+      var lastInv = savedList[savedList.length - 1];
       if (lastInv && lastInv.kepada) {
         document.getElementById("inKepada").value = "Kepala " + lastInv.kepada;
         document.getElementById("inPerihal").value = "Invoice Belanja Bahan " + lastInv.kepada;
@@ -900,10 +929,10 @@
     }
 
     function parseHargaExcel(str) {
-      let clean = str.replace(/Rp/gi, "").trim();
-      if (clean.includes(",") && clean.includes(".")) {
+      var clean = str.replace(/Rp/gi, "").trim();
+      if (clean.indexOf(",") !== -1 && clean.indexOf(".") !== -1) {
         clean = clean.replace(/\./g, "").replace(",", ".");
-      } else if (clean.includes(",")) {
+      } else if (clean.indexOf(",") !== -1) {
         clean = clean.replace(",", ".");
       } else {
         clean = clean.replace(/\./g, "");
@@ -912,19 +941,19 @@
     }
 
     function importFromExcel() {
-      const raw = document.getElementById("bulkInput").value.trim();
+      var raw = document.getElementById("bulkInput").value.trim();
       if (!raw) return;
-      const lines = raw.split(/\r?\n/);
-      const parsed = [];
+      var lines = raw.split(/\r?\n/);
+      var parsed = [];
 
-      lines.forEach(line => {
-        const cols = line.split("\t");
+      lines.forEach(function (line) {
+        var cols = line.split("\t");
         if (cols.length >= 4) {
-          const periode = cols[0].trim();
-          const menu = cols[1].trim();
-          const tagihan = parseHargaExcel(cols[2]);
-          const ket = cols[3].trim();
-          parsed.push({ periode, menu, tagihan, ket });
+          var periode = cols[0].trim();
+          var menu = cols[1].trim();
+          var tagihan = parseHargaExcel(cols[2]);
+          var ket = cols[3].trim();
+          parsed.push({ periode: periode, menu: menu, tagihan: tagihan, ket: ket });
         }
       });
 
@@ -950,52 +979,49 @@
     }
 
     function renderSpSignature() {
-      const mode = safeGetLocal("kdmm_sp_sig_mode") || "unified";
+      var mode = safeGetLocal("kdmm_sp_sig_mode") || "unified";
       document.getElementById("spSigMode").value = mode;
 
-      const size = safeGetLocal("kdmm_sp_size") || "225";
+      var size = safeGetLocal("kdmm_sp_size") || "225";
       document.getElementById("sizeSpTtd").value = size;
       document.getElementById("valSizeSpTtd").textContent = size + "px";
 
-      const imgData = safeGetLocal("kdmm_ttd_sp") || safeGetLocal("kdmm_ttd_manager");
-      const box = document.getElementById("spSigBox");
+      var imgData = safeGetLocal("kdmm_ttd_sp") || safeGetLocal("kdmm_ttd_manager");
+      var box = document.getElementById("spSigBox");
 
       if (imgData && mode === "unified") {
-        box.innerHTML = `
-          <div class="sig-unified-wrap">
-            <img class="sig-unified-img" src="${imgData}" alt="Tanda Tangan dan Stempel" style="width: ${size}px;" />
-          </div>
-        `;
+        box.innerHTML =
+          '<div class="sig-unified-wrap">' +
+            '<img class="sig-unified-img" src="' + imgData + '" alt="Tanda Tangan dan Stempel" style="width: ' + size + 'px;" />' +
+          '</div>';
       } else if (imgData && mode === "split") {
-        box.innerHTML = `
-          <div>Koperasi Digdaya Mitra Mandiri</div>
-          <div class="sig-space">
-            <img class="sig-img-only" src="${imgData}" alt="TTD Manager Keuangan" style="max-width: ${size}px;" />
-          </div>
-          <div class="sig-name">BUDI RAHARJO</div>
-          <div>Manager Keuangan</div>
-        `;
+        box.innerHTML =
+          '<div>Koperasi Digdaya Mitra Mandiri</div>' +
+          '<div class="sig-space">' +
+            '<img class="sig-img-only" src="' + imgData + '" alt="TTD Manager Keuangan" style="max-width: ' + size + 'px;" />' +
+          '</div>' +
+          '<div class="sig-name">BUDI RAHARJO</div>' +
+          '<div>Manager Keuangan</div>';
       } else {
-        box.innerHTML = `
-          <div>Koperasi Digdaya Mitra Mandiri</div>
-          <div class="sig-space"></div>
-          <div class="sig-name">BUDI RAHARJO</div>
-          <div>Manager Keuangan</div>
-        `;
+        box.innerHTML =
+          '<div>Koperasi Digdaya Mitra Mandiri</div>' +
+          '<div class="sig-space"></div>' +
+          '<div class="sig-name">BUDI RAHARJO</div>' +
+          '<div>Manager Keuangan</div>';
       }
     }
 
     function saveImage(event, key) {
-      const file = event.target.files[0];
+      var file = event.target.files[0];
       if (!file) return;
 
-      const reader = new FileReader();
+      var reader = new FileReader();
       reader.onload = function (e) {
-        const img = new Image();
+        var img = new Image();
         img.onload = function () {
-          const maxDim = 950;
-          let w = img.width;
-          let h = img.height;
+          var maxDim = 950;
+          var w = img.width;
+          var h = img.height;
           if (w > maxDim || h > maxDim) {
             if (w > h) {
               h = Math.round((h * maxDim) / w);
@@ -1006,13 +1032,13 @@
             }
           }
 
-          const canvas = document.createElement("canvas");
+          var canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
-          const ctx = canvas.getContext("2d");
+          var ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
 
-          let compressedDataUrl = canvas.toDataURL("image/png");
+          var compressedDataUrl = canvas.toDataURL("image/png");
           if (compressedDataUrl.length > 900000) {
             compressedDataUrl = canvas.toDataURL("image/jpeg", 0.92);
           }
@@ -1030,10 +1056,10 @@
     }
 
     function loadLogo() {
-      const data = safeGetLocal("kdmm_logo_koperasi");
-      const outLogo = document.getElementById("outLogo");
-      const lockLogo = document.getElementById("lockLogoImg");
-      const lockFallback = document.getElementById("lockLogoFallback");
+      var data = safeGetLocal("kdmm_logo_koperasi");
+      var outLogo = document.getElementById("outLogo");
+      var lockLogo = document.getElementById("lockLogoImg");
+      var lockFallback = document.getElementById("lockLogoFallback");
 
       if (data) {
         outLogo.src = data;
@@ -1046,32 +1072,21 @@
     }
 
     function clearImages() {
-      ["kdmm_logo_koperasi", "kdmm_ttd_sp", "kdmm_ttd_manager"].forEach(k => safeRemoveLocal(k));
+      ["kdmm_logo_koperasi", "kdmm_ttd_sp", "kdmm_ttd_manager"].forEach(function (k) { safeRemoveLocal(k); });
       document.getElementById("outLogo").src = "logo.png";
       document.getElementById("lockLogoImg").src = "logo.png";
       renderSpSignature();
     }
 
-    document.getElementById("btnUnlock").addEventListener("click", unlockApp);
-    document.getElementById("btnLock").addEventListener("click", lockApp);
-    document.getElementById("pinInput").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        unlockApp();
-      }
-    });
-
-    checkLock();
-    loadSavedDraft();
-    loadLogo();
-    renderSpSignature();
-    renderEditor();
-    render();
-
-    const badge = document.getElementById("jsReadyBadge");
-    if (badge) {
-      badge.textContent = "Sistem aktif • v2.1";
-      badge.style.color = "#1b5e20";
+    try {
+      document.getElementById("btnLock").onclick = lockApp;
+      loadSavedDraft();
+      loadLogo();
+      renderSpSignature();
+      renderEditor();
+      render();
+    } catch (err) {
+      console.error(err);
     }
   </script>
 </body>
