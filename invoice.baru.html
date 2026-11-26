@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surat Pengantar & Invoice - Koperasi Digdaya Mitra Mandiri</title>
+  <style>
+    :root {
+      --primary: #1b5e20;
+      --border: #333333;
+      --bg-panel: #f4f6f8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: var(--bg-panel);
+      color: #111;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* LAYAR KUNCI PIN */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: #1b5e20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .lock-card {
+      background: #ffffff;
+      padding: 28px 24px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .lock-card h3 {
+      margin: 0 0 6px;
+      color: #1b5e20;
+      font-size: 18px;
+    }
+
+    .lock-card p {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      color: #555;
+    }
+
+    .lock-card input {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 3px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .lock-error {
+      color: #d32f2f;
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    /* PANEL INPUT (KIRI) */
+    .editor-panel {
+      width: 420px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-right: 1px solid #dcdcdc;
+      padding: 18px;
+      overflow-y: auto;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+
+    .editor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    .editor-header h2 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--primary);
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: var(--primary);
+      letter-spacing: 0.5px;
+      margin: 12px 0 8px;
+      border-bottom: 1px solid #e8ece9;
+      padding-bottom: 3px;
+    }
+
+    .form-group {
+      margin-bottom: 9px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: bold;
+      margin-bottom: 3px;
+      color: #444;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="file"],
+    .form-group textarea,
+    .item-card input {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #eef5ef;
+      padding: 8px 10px;
+      border-radius: 5px;
+      border: 1px solid #c8d6cc;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #1b5e20;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      background: #f5f7f5;
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: 1px solid #e0e5e0;
+    }
+
+    .slider-row span {
+      font-size: 11px;
+      color: #444;
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: bold;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+      width: 100%;
+      padding: 11px;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .btn-secondary {
+      background-color: #e8ece9;
+      color: #1b5e20;
+      border: 1px solid #c8d6cc;
+    }
+
+    .btn-danger {
+      background-color: #d32f2f;
+      color: #fff;
+      padding: 3px 7px;
+      font-size: 11px;
+    }
+
+    .btn-lock {
+      background-color: #f0f0f0;
+      color: #444;
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .item-card {
+      background: #f9f9f9;
+      border: 1px solid #e0e0e0;
+      padding: 9px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .item-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 0.8fr 1.3fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .field-mini label {
+      display: block;
+      font-size: 10px;
+      color: #666;
+      margin-bottom: 2px;
+    }
+
+    /* AREA PRATINJAU DOKUMEN (KANAN) */
+    .preview-area {
+      flex: 1;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .doc-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 15mm 18mm;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      position: relative;
+    }
+
+    /* KOP SURAT */
+    .kop-surat {
+      display: flex;
+      align-items: center;
+      border-bottom: 3px double #000;
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+
+    .kop-logo {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      margin-right: 16px;
+    }
+
+    .kop-text {
+      flex: 1;
+      text-align: center;
+    }
+
+    .kop-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+    }
+
+    .kop-text p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* SURAT PENGANTAR STYLES */
+    .sp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .sp-meta td {
+      padding: 2px 6px 2px 0;
+      vertical-align: top;
+    }
+
+    .sp-recipient {
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .sp-body {
+      font-size: 13px;
+      line-height: 1.65;
+      text-align: justify;
+    }
+
+    .sp-body p {
+      margin: 0 0 12px;
+    }
+
+    .sp-summary-box {
+      border: 1px solid #000;
+      background: #fafafa;
+      padding: 12px 16px;
+      margin: 14px 0 16px;
+      font-size: 13px;
+    }
+
+    .sp-summary-box table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .sp-summary-box td {
+      padding: 3px 4px;
+      vertical-align: top;
+    }
+
+    .sp-bank-box {
+      border-left: 3px solid #1b5e20;
+      background: #f5f8f5;
+      padding: 10px 14px;
+      margin: 12px 0 16px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    /* JUDUL & METADATA INVOICE */
+    .invoice-title {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      text-decoration: underline;
+      margin: 8px 0 16px;
+      letter-spacing: 1px;
+    }
+
+    .meta-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+
+    .meta-table td {
+      padding: 2px 6px 2px 0;
+      vertical-align: top;
+    }
+
+    .nota-box {
+      font-weight: bold;
+      font-size: 14px;
+      padding: 4px 10px;
+      border: 1px solid #000;
+    }
+
+    /* TABEL BARANG */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 24px;
+    }
+
+    .items-table th,
+    .items-table td {
+      border: 1px solid #000;
+      padding: 6px 8px;
+    }
+
+    .items-table th {
+      background-color: #f2f2f2;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    .rp-cell {
+      border-right: none !important;
+      width: 28px;
+      text-align: left;
+    }
+
+    .val-cell {
+      border-left: none !important;
+      text-align: right;
+    }
+
+    .total-row td {
+      font-weight: bold;
+      background-color: #fafafa;
+      font-size: 13px;
+    }
+
+    /* TANDA TANGAN */
+    .signature-section {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding: 0 20px;
+      font-size: 13px;
+      page-break-inside: avoid;
+    }
+
+    .sig-box {
+      text-align: center;
+      width: 260px;
+      position: relative;
+    }
+
+    .sig-space {
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .sig-img {
+      height: 130px;
+      max-width: none;
+      width: auto;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+
+    .sig-name {
+      font-weight: bold;
+      text-decoration: underline;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ATURAN CETAK / PRINT */
+    @media print {
+      body {
+        background: #fff;
+      }
+      .editor-panel,
+      .lock-overlay {
+        display: none !important;
+      }
+      .preview-area {
+        padding: 0;
+        display: block;
+      }
+      .doc-sheet {
+        box-shadow: none;
+        width: 100%;
+        min-height: auto;
+        padding: 0;
+        margin: 0;
+      }
+      .page-break-after {
+        page-break-after: always;
+        break-after: page;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 12mm 15mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR KUNCI PIN -->
+  <div id="lockScreen" class="lock-overlay">
+    <div class="lock-card">
+      <h3>Akses Terbatas</h3>
+      <p>Koperasi Digdaya Mitra Mandiri<br>Masukkan PIN untuk membuka aplikasi.</p>
+      <input type="password" id="pinInput" placeholder="••••••" onkeydown="if(event.key==='Enter') unlockApp()" />
+      <button type="button" class="btn btn-primary" style="margin-top: 0;" onclick="unlockApp()">Buka Aplikasi</button>
+      <div id="lockError" class="lock-error">PIN salah. Silakan coba lagi.</div>
+    </div>
+  </div>
+
+  <!-- PANEL INPUT DATA -->
+  <div class="editor-panel">
+    <div class="editor-header">
+      <h2>Surat Pengantar & Invoice</h2>
+      <button type="button" class="btn btn-lock" onclick="lockApp()">Kunci</button>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="chkSuratPengantar" checked onchange="toggleSuratPengantar()" />
+      <span>Sertakan Surat Pengantar (Halaman 1)</span>
+    </label>
+
+    <div class="section-label">Data Umum & Invoice</div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Nomor Nota / Invoice</label>
+        <input type="text" id="inNota" value="G203" oninput="render()" />
+      </div>
+      <div class="form-group">
+        <label>Tagihan Kepada</label>
+        <input type="text" id="inKepada" value="SPPG Gambasan" oninput="render()" />
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label>Tanggal Dokumen</label>
+        <input type="text" id="inTanggal" value="Minggu, 22 November 2026" oninput="render()" />
+      </div>
+      <div class="form-group">
+        <label>Menu / Keterangan</label>
+        <input type="text" id="inMenu" value="Senin, 23 November 2026" oninput="render()" />
+      </div>
+    </div>
+
+    <div id="spFieldsWrapper">
+      <div class="section-label">Detail Surat Pengantar</div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label>Nomor Surat Pengantar</label>
+          <input type="text" id="inNomorSurat" value="045/SP-INV/KDMM/XI/2026" oninput="render()" />
+        </div>
+        <div class="form-group">
+          <label>Lampiran</label>
+          <input type="text" id="inLampiran" value="1 (Satu) Bendel Invoice" oninput="render()" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Alamat Tujuan Surat</label>
+        <input type="text" id="inAlamatTujuan" value="Di Tempat" oninput="render()" />
+      </div>
+
+      <div class="form-group">
+        <label>Info Rekening Pembayaran</label>
+        <textarea id="inRekening" rows="2" oninput="render()">Bank BRI Cabang Temanggung - No. Rek: 0103-01-002456-30-8 a.n. Koperasi Digdaya Mitra Mandiri</textarea>
+      </div>
+    </div>
+
+    <div class="section-label">Daftar Bahan Baku (Isi Invoice)</div>
+
+    <div class="form-group">
+      <label>Tempel Cepat dari PO Excel</label>
+      <textarea id="bulkInput" rows="3" placeholder="Blok 4 kolom di Excel (Bahan Baku, Vol, Sat, Harga) lalu Ctrl+V di sini..."></textarea>
+      <button type="button" class="btn btn-secondary" style="margin-top: 6px; width: 100%;" onclick="importFromExcel()">+ Masukkan Data Paste ke Tabel</button>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px;">
+      <strong style="font-size: 12px;">Rincian Item</strong>
+      <button type="button" class="btn btn-secondary" onclick="addItem()">+ Tambah Baris</button>
+    </div>
+
+    <div id="itemsContainer"></div>
+
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 12px 0;">
+
+    <details open style="font-size: 12px; margin-bottom: 10px;">
+      <summary style="cursor: pointer; font-weight: bold; color: #444;">Pengaturan Logo & Tanda Tangan</summary>
+      <div style="margin-top: 10px;">
+        <div class="form-group">
+          <label>Logo Koperasi (PNG/JPG)</label>
+          <input type="file" accept="image/*" onchange="saveImage(event, 'logoKoperasi')" />
+        </div>
+
+        <div class="form-group">
+          <label>TTD Manager Keuangan (JPG/PNG)</label>
+          <input type="file" accept="image/*" onchange="saveImage(event, 'ttdManager')" />
+          <div class="slider-row">
+            <span>Ukuran:</span>
+            <input type="range" id="sizeManager" min="60" max="260" value="130" oninput="updateSigSize('manager', this.value)" />
+            <span id="valSizeManager">130px</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>TTD + Stempel Direktur (JPG/PNG)</label>
+          <input type="file" accept="image/*" onchange="saveImage(event, 'ttdDirektur')" />
+          <div class="slider-row">
+            <span>Ukuran:</span>
+            <input type="range" id="sizeDirektur" min="60" max="260" value="130" oninput="updateSigSize('direktur', this.value)" />
+            <span id="valSizeDirektur">130px</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-danger" onclick="clearImages()">Hapus Gambar Tersimpan</button>
+      </div>
+    </details>
+
+    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+
+  <!-- AREA PRATINJAU DOKUMEN -->
+  <div class="preview-area">
+
+    <!-- HALAMAN 1: SURAT PENGANTAR INVOICE -->
+    <div id="sheetSuratPengantar" class="doc-sheet page-break-after">
+      <div class="kop-surat">
+        <img class="kop-logo logo-sync" src="" alt="Logo" style="display: none;" />
+        <div class="kop-text">
+          <h1>KOPERASI "DIGDAYA MITRA MANDIRI" PCNU TEMANGGUNG</h1>
+          <p>Gedung PCNU Lantai 2, Jln. Jenderal Sudirman, No. 60,<br>Temanggung, Jawa Tengah, 56218</p>
+        </div>
+      </div>
+
+      <div class="sp-top">
+        <table class="sp-meta">
+          <tr>
+            <td>Nomor</td>
+            <td>: <span id="outSpNomor"></span></td>
+          </tr>
+          <tr>
+            <td>Lampiran</td>
+            <td>: <span id="outSpLampiran"></span></td>
+          </tr>
+          <tr>
+            <td>Perihal</td>
+            <td>: <strong>Pengantar Tagihan / Invoice Pengadaan Bahan Baku</strong></td>
+          </tr>
+        </table>
+        <div style="text-align: right;">
+          Temanggung, <span id="outSpTanggal"></span>
+        </div>
+      </div>
+
+      <div class="sp-recipient">
+        Kepada Yth.<br>
+        <strong>Pimpinan / Pengelola <span id="outSpKepada"></span></strong><br>
+        <span id="outSpAlamat"></span>
+      </div>
+
+      <div class="sp-body">
+        <p><em>Assalamu'alaikum Wr. Wb.</em></p>
+        <p>Dengan hormat,</p>
+        <p>
+          Sehubungan dengan telah dilaksanakannya pengiriman pengadaan bahan baku untuk kebutuhan menu tanggal
+          <strong id="outSpMenu"></strong>, bersama surat ini kami sampaikan dokumen tagihan (Invoice) dengan rincian sebagai berikut:
+        </p>
+
+        <div class="sp-summary-box">
+          <table>
+            <tr>
+              <td style="width: 170px;">Nomor Nota / Invoice</td>
+              <td style="width: 12px;">:</td>
+              <td><strong id="outSpNota"></strong></td>
+            </tr>
+            <tr>
+              <td>Jumlah Jenis Barang</td>
+              <td>:</td>
+              <td><span id="outSpJmlItem"></span> item bahan baku (rincian terlampir)</td>
+            </tr>
+            <tr>
+              <td>Total Nominal Tagihan</td>
+              <td>:</td>
+              <td><strong>Rp <span id="outSpTotal"></span></strong></td>
+            </tr>
+            <tr>
+              <td>Terbilang</td>
+              <td>:</td>
+              <td><em><span id="outSpTerbilang"></span></em></td>
+            </tr>
+          </table>
+        </div>
+
+        <p>Pembayaran tagihan tersebut dapat ditransfer melalui rekening resmi koperasi berikut:</p>
+        <div class="sp-bank-box" id="outSpRekening"></div>
+
+        <p>
+          Demikian surat pengantar invoice ini kami sampaikan. Atas perhatian, kerja sama, dan kepercayaan yang diberikan, kami ucapkan terima kasih.
+        </p>
+        <p><em>Wassalamu'alaikum Wr. Wb.</em></p>
+      </div>
+
+      <div class="signature-section" style="margin-top: 36px;">
+        <div class="sig-box">
+          <div>Manager Keuangan</div>
+          <div class="sig-space">
+            <img class="sig-img ttd-manager-sync" src="" alt="" style="display: none;" />
+          </div>
+          <div class="sig-name">Budi Raharjo, S.E.</div>
+        </div>
+
+        <div class="sig-box">
+          <div>Mengetahui,<br>Direktur</div>
+          <div class="sig-space" style="height: 84px;">
+            <img class="sig-img ttd-direktur-sync" src="" alt="" style="display: none;" />
+          </div>
+          <div class="sig-name">Ipnu Haryono, AAIJ, ICLFP.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALAMAN 2: RINCIAN INVOICE -->
+    <div id="sheetInvoice" class="doc-sheet">
+      <div class="kop-surat">
+        <img class="kop-logo logo-sync" src="" alt="Logo" style="display: none;" />
+        <div class="kop-text">
+          <h1>KOPERASI "DIGDAYA MITRA MANDIRI" PCNU TEMANGGUNG</h1>
+          <p>Gedung PCNU Lantai 2, Jln. Jenderal Sudirman, No. 60,<br>Temanggung, Jawa Tengah, 56218</p>
+        </div>
+      </div>
+
+      <div class="invoice-title">INVOICE</div>
+
+      <div class="meta-container">
+        <table class="meta-table">
+          <tr>
+            <td><strong>Tagihan Kepada</strong></td>
+            <td>: <span id="outKepada"></span></td>
+          </tr>
+          <tr>
+            <td><strong>Tanggal</strong></td>
+            <td>: <span id="outTanggal"></span></td>
+          </tr>
+          <tr>
+            <td><strong>Menu</strong></td>
+            <td>: <span id="outMenu"></span></td>
+          </tr>
+        </table>
+        <div class="nota-box">Nota No. <span id="outNota"></span></div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th style="width: 36px;">No</th>
+            <th>Bahan Baku</th>
+            <th style="width: 55px;">Vol</th>
+            <th style="width: 55px;">Sat</th>
+            <th style="width: 95px;">Harga @</th>
+            <th colspan="2" style="width: 125px;">Jumlah Harga</th>
+          </tr>
+        </thead>
+        <tbody id="outTableBody"></tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td colspan="5" class="text-right">TOTAL</td>
+            <td class="rp-cell">Rp</td>
+            <td class="val-cell" id="outGrandTotal">0</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="signature-section">
+        <div class="sig-box">
+          <div>Manager Keuangan</div>
+          <div class="sig-space">
+            <img class="sig-img ttd-manager-sync" src="" alt="" style="display: none;" />
+          </div>
+          <div class="sig-name">Budi Raharjo, S.E.</div>
+        </div>
+
+        <div class="sig-box">
+          <div>Direktur</div>
+          <div class="sig-space">
+            <img class="sig-img ttd-direktur-sync" src="" alt="" style="display: none;" />
+          </div>
+          <div class="sig-name">Ipnu Haryono, AAIJ, ICLFP.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const PIN_RAHASIA = "220403";
+
+    function checkLock() {
+      if (sessionStorage.getItem("kdmm_unlocked") === "true") {
+        document.getElementById("lockScreen").style.display = "none";
+      }
+    }
+
+    function unlockApp() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === PIN_RAHASIA) {
+        sessionStorage.setItem("kdmm_unlocked", "true");
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("lockError").style.display = "none";
+      } else {
+        document.getElementById("lockError").style.display = "block";
+      }
+    }
+
+    function lockApp() {
+      sessionStorage.removeItem("kdmm_unlocked");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("lockScreen").style.display = "flex";
+    }
+
+    function toggleSuratPengantar() {
+      const aktif = document.getElementById("chkSuratPengantar").checked;
+      document.getElementById("sheetSuratPengantar").style.display = aktif ? "block" : "none";
+      document.getElementById("spFieldsWrapper").style.display = aktif ? "block" : "none";
+    }
+
+    let items = [
+      { nama: "Beras C4 Raja", vol: 71, sat: "kg", harga: 16500 },
+      { nama: "Bandeng besar 100g / ekor", vol: 644, sat: "pcs", harga: 6600 },
+      { nama: "Minyak sunco 2ltr", vol: 26, sat: "pcs", harga: 46000 }
+    ];
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """)
+        .replace(/'/g, "'");
+    }
+
+    function formatAngka(num) {
+      return new Intl.NumberFormat("id-ID").format(Math.round(num || 0));
+    }
+
+    function angkaKeTerbilang(n) {
+      n = Math.round(n || 0);
+      if (n === 0) return "Nol Rupiah";
+      const satuan = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
+      function konversi(x) {
+        if (x < 12) return satuan[x];
+        if (x < 20) return konversi(x - 10) + " Belas";
+        if (x < 100) return konversi(Math.floor(x / 10)) + " Puluh " + konversi(x % 10);
+        if (x < 200) return "Seratus " + konversi(x - 100);
+        if (x < 1000) return konversi(Math.floor(x / 100)) + " Ratus " + konversi(x % 100);
+        if (x < 2000) return "Seribu " + konversi(x - 1000);
+        if (x < 1000000) return konversi(Math.floor(x / 1000)) + " Ribu " + konversi(x % 1000);
+        if (x < 1000000000) return konversi(Math.floor(x / 1000000)) + " Juta " + konversi(x % 1000000);
+        if (x < 1000000000000) return konversi(Math.floor(x / 1000000000)) + " Miliar " + konversi(x % 1000000000);
+        return "";
+      }
+      return konversi(n).replace(/\s+/g, " ").trim() + " Rupiah";
+    }
+
+    function renderEditor() {
+      const container = document.getElementById("itemsContainer");
+      container.innerHTML = "";
+      items.forEach(function (item, index) {
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML =
+          '<div class="item-card-header">' +
+            '<span>Item #' + (index + 1) + '</span>' +
+            '<button type="button" class="btn btn-danger" onclick="removeItem(' + index + ')">Hapus</button>' +
+          '</div>' +
+          '<input type="text" placeholder="Nama Bahan Baku" value="' + escapeHtml(item.nama) + '" oninput="updateItem(' + index + ', \'nama\', this.value)" />' +
+          '<div class="item-grid">' +
+            '<div class="field-mini">' +
+              '<label>Vol</label>' +
+              '<input type="number" step="any" value="' + item.vol + '" oninput="updateItem(' + index + ', \'vol\', parseFloat(this.value))" />' +
+            '</div>' +
+            '<div class="field-mini">' +
+              '<label>Sat</label>' +
+              '<input type="text" value="' + escapeHtml(item.sat) + '" oninput="updateItem(' + index + ', \'sat\', this.value)" />' +
+            '</div>' +
+            '<div class="field-mini">' +
+              '<label>Harga @</label>' +
+              '<input type="number" value="' + item.harga + '" oninput="updateItem(' + index + ', \'harga\', parseFloat(this.value))" />' +
+            '</div>' +
+          '</div>';
+        container.appendChild(card);
+      });
+    }
+
+    function render() {
+      const nota = document.getElementById("inNota").value;
+      const kepada = document.getElementById("inKepada").value;
+      const tanggal = document.getElementById("inTanggal").value;
+      const menu = document.getElementById("inMenu").value;
+
+      document.getElementById("outNota").textContent = nota;
+      document.getElementById("outKepada").textContent = kepada;
+      document.getElementById("outTanggal").textContent = tanggal;
+      document.getElementById("outMenu").textContent = menu;
+
+      document.getElementById("outSpNomor").textContent = document.getElementById("inNomorSurat").value;
+      document.getElementById("outSpLampiran").textContent = document.getElementById("inLampiran").value;
+      document.getElementById("outSpTanggal").textContent = tanggal;
+      document.getElementById("outSpKepada").textContent = kepada;
+      document.getElementById("outSpAlamat").textContent = document.getElementById("inAlamatTujuan").value;
+      document.getElementById("outSpMenu").textContent = menu;
+      document.getElementById("outSpNota").textContent = nota;
+      document.getElementById("outSpJmlItem").textContent = items.length;
+      document.getElementById("outSpRekening").innerHTML = escapeHtml(document.getElementById("inRekening").value).replace(/\n/g, "<br>");
+
+      const tbody = document.getElementById("outTableBody");
+      tbody.innerHTML = "";
+      let grandTotal = 0;
+
+      items.forEach(function (item, idx) {
+        const jumlah = (item.vol || 0) * (item.harga || 0);
+        grandTotal += jumlah;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td class="text-center">' + (idx + 1) + '</td>' +
+          '<td>' + escapeHtml(item.nama) + '</td>' +
+          '<td class="text-center">' + (item.vol || 0) + '</td>' +
+          '<td class="text-center">' + escapeHtml(item.sat) + '</td>' +
+          '<td class="text-right">' + formatAngka(item.harga) + '</td>' +
+          '<td class="rp-cell">Rp</td>' +
+          '<td class="val-cell">' + formatAngka(jumlah) + '</td>';
+        tbody.appendChild(tr);
+      });
+
+      const formattedTotal = formatAngka(grandTotal);
+      document.getElementById("outGrandTotal").textContent = formattedTotal;
+      document.getElementById("outSpTotal").textContent = formattedTotal;
+      document.getElementById("outSpTerbilang").textContent = angkaKeTerbilang(grandTotal);
+    }
+
+    function updateItem(index, field, value) {
+      items[index][field] = value;
+      render();
+    }
+
+    function addItem() {
+      items.push({ nama: "", vol: 1, sat: "kg", harga: 0 });
+      renderEditor();
+      render();
+    }
+
+    function removeItem(index) {
+      items.splice(index, 1);
+      renderEditor();
+      render();
+    }
+
+    function parseHargaExcel(str) {
+      let clean = str.replace(/Rp/gi, "").trim();
+      if (clean.includes(",") && clean.includes(".")) {
+        clean = clean.replace(/\./g, "").replace(",", ".");
+      } else if (clean.includes(",")) {
+        clean = clean.replace(",", ".");
+      } else {
+        clean = clean.replace(/\./g, "");
+      }
+      return parseFloat(clean.replace(/[^0-9.]/g, "")) || 0;
+    }
+
+    function importFromExcel() {
+      const raw = document.getElementById("bulkInput").value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/);
+      const parsed = [];
+
+      lines.forEach(function (line) {
+        const cols = line.split("\t");
+        if (cols.length >= 4) {
+          const nama = cols[0].trim();
+          const vol = parseFloat(cols[1].replace(",", ".")) || 0;
+          const sat = cols[2].trim();
+          const harga = parseHargaExcel(cols[3]);
+          if (nama) {
+            parsed.push({ nama: nama, vol: vol, sat: sat, harga: harga });
+          }
+        }
+      });
+
+      if (parsed.length > 0) {
+        items = parsed;
+        document.getElementById("bulkInput").value = "";
+        renderEditor();
+        render();
+      } else {
+        alert("Format tidak terbaca. Pastikan Anda menyalin 4 kolom (Bahan Baku, Vol, Sat, Harga) langsung dari Excel.");
+      }
+    }
+
+    function updateSigSize(role, val) {
+      if (role === "manager") {
+        document.querySelectorAll(".ttd-manager-sync").forEach(function (el) {
+          el.style.height = val + "px";
+        });
+        document.getElementById("valSizeManager").textContent = val + "px";
+        localStorage.setItem("sizeTtdManager", val);
+      } else if (role === "direktur") {
+        document.querySelectorAll(".ttd-direktur-sync").forEach(function (el) {
+          el.style.height = val + "px";
+        });
+        document.getElementById("valSizeDirektur").textContent = val + "px";
+        localStorage.setItem("sizeTtdDirektur", val);
+      }
+    }
+
+    function loadSigSizes() {
+      const savedManager = localStorage.getItem("sizeTtdManager") || "130";
+      const savedDirektur = localStorage.getItem("sizeTtdDirektur") || "130";
+
+      document.getElementById("sizeManager").value = savedManager;
+      updateSigSize("manager", savedManager);
+
+      document.getElementById("sizeDirektur").value = savedDirektur;
+      updateSigSize("direktur", savedDirektur);
+    }
+
+    function saveImage(event, key) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          localStorage.setItem(key, e.target.result);
+          loadImages();
+        } catch (err) {
+          alert("Ukuran file gambar terlalu besar untuk disimpan di browser. Silakan kompres ukuran gambar terlebih dahulu (maksimal sekitar 1 MB).");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadImages() {
+      const map = {
+        logoKoperasi: ".logo-sync",
+        ttdManager: ".ttd-manager-sync",
+        ttdDirektur: ".ttd-direktur-sync"
+      };
+      Object.keys(map).forEach(function (key) {
+        const data = localStorage.getItem(key);
+        document.querySelectorAll(map[key]).forEach(function (imgEl) {
+          if (data) {
+            imgEl.src = data;
+            imgEl.style.display = "inline-block";
+          } else {
+            imgEl.style.display = "none";
+          }
+        });
+      });
+    }
+
+    function clearImages() {
+      ["logoKoperasi", "ttdManager", "ttdDirektur"].forEach(function (k) {
+        localStorage.removeItem(k);
+      });
+      loadImages();
+    }
+
+    checkLock();
+    loadImages();
+    loadSigSizes();
+    renderEditor();
+    render();
+  </script>
+</body>
+</html>
