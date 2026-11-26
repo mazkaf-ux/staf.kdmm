@@ -536,6 +536,49 @@
     </div>
   </div>
 
+  <!-- SKRIP LOGIN MANDIRI (LANGSUNG AKTIF) -->
+  <script>
+    (function () {
+      var PIN_RAHASIA = "220403";
+      var lockScreen = document.getElementById("lockScreen");
+      var pinInput = document.getElementById("pinInput");
+      var btnUnlock = document.getElementById("btnUnlock");
+      var lockError = document.getElementById("lockError");
+      var badge = document.getElementById("jsReadyBadge");
+
+      try {
+        if (sessionStorage.getItem("kdmm_unlocked") === "true") {
+          lockScreen.style.display = "none";
+        }
+      } catch (e) {}
+
+      function prosesLogin() {
+        var val = (pinInput.value || "").trim();
+        if (val === PIN_RAHASIA) {
+          try { sessionStorage.setItem("kdmm_unlocked", "true"); } catch (e) {}
+          lockScreen.style.display = "none";
+          lockError.style.display = "none";
+        } else {
+          lockError.style.display = "block";
+        }
+      }
+
+      btnUnlock.onclick = prosesLogin;
+      pinInput.onkeydown = function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          prosesLogin();
+        }
+      };
+
+      if (badge) {
+        badge.textContent = "Siap digunakan • v2.2";
+        badge.style.color = "#1b5e20";
+        badge.style.fontWeight = "bold";
+      }
+    })();
+  </script>
+
   <!-- PANEL INPUT DATA -->
   <div class="editor-panel">
     <div class="editor-header">
@@ -693,40 +736,17 @@
   </div>
 
   <script>
-    const PIN_RAHASIA = "220403";
-
-    function safeGetSession(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
-    function safeSetSession(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
-    function safeRemoveSession(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
     function safeGetLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function safeSetLocal(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
     function safeRemoveLocal(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-    function checkLock() {
-      if (safeGetSession("kdmm_unlocked") === "true") {
-        document.getElementById("lockScreen").style.display = "none";
-      }
-    }
-
-    function unlockApp() {
-      const inputEl = document.getElementById("pinInput");
-      const val = (inputEl ? inputEl.value : "").trim();
-      if (val === PIN_RAHASIA) {
-        safeSetSession("kdmm_unlocked", "true");
-        document.getElementById("lockScreen").style.display = "none";
-        document.getElementById("lockError").style.display = "none";
-      } else {
-        document.getElementById("lockError").style.display = "block";
-      }
-    }
-
     function lockApp() {
-      safeRemoveSession("kdmm_unlocked");
+      try { sessionStorage.removeItem("kdmm_unlocked"); } catch (e) {}
       document.getElementById("pinInput").value = "";
       document.getElementById("lockScreen").style.display = "flex";
     }
 
-    let items = [
+    var items = [
       { nama: "Beras C4 Raja", vol: 71, sat: "kg", harga: 16500 },
       { nama: "Bandeng besar 100g / ekor", vol: 644, sat: "pcs", harga: 6600 },
       { nama: "Minyak sunco 2ltr", vol: 26, sat: "pcs", harga: 46000 }
@@ -734,11 +754,11 @@
 
     function escapeHtml(str) {
       return String(str == null ? "" : str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function formatAngka(num) {
@@ -746,65 +766,63 @@
     }
 
     function renderEditor() {
-      const container = document.getElementById("itemsContainer");
+      var container = document.getElementById("itemsContainer");
       container.innerHTML = "";
-      items.forEach((item, index) => {
-        const card = document.createElement("div");
+      items.forEach(function (item, index) {
+        var card = document.createElement("div");
         card.className = "item-card";
-        card.innerHTML = `
-          <div class="item-card-header">
-            <span>Item #${index + 1}</span>
-            <button type="button" class="btn btn-danger" onclick="removeItem(${index})">Hapus</button>
-          </div>
-          <input type="text" placeholder="Nama Bahan Baku" value="${escapeHtml(item.nama)}" oninput="updateItem(${index}, 'nama', this.value)" />
-          <div class="item-grid">
-            <div class="field-mini">
-              <label>Vol</label>
-              <input type="number" step="any" value="${item.vol}" oninput="updateItem(${index}, 'vol', parseFloat(this.value))" />
-            </div>
-            <div class="field-mini">
-              <label>Sat</label>
-              <input type="text" value="${escapeHtml(item.sat)}" oninput="updateItem(${index}, 'sat', this.value)" />
-            </div>
-            <div class="field-mini">
-              <label>Harga @</label>
-              <input type="number" value="${item.harga}" oninput="updateItem(${index}, 'harga', parseFloat(this.value))" />
-            </div>
-          </div>
-        `;
+        card.innerHTML =
+          '<div class="item-card-header">' +
+            '<span>Item #' + (index + 1) + '</span>' +
+            '<button type="button" class="btn btn-danger" onclick="removeItem(' + index + ')">Hapus</button>' +
+          '</div>' +
+          '<input type="text" placeholder="Nama Bahan Baku" value="' + escapeHtml(item.nama) + '" oninput="updateItem(' + index + ', \'nama\', this.value)" />' +
+          '<div class="item-grid">' +
+            '<div class="field-mini">' +
+              '<label>Vol</label>' +
+              '<input type="number" step="any" value="' + (item.vol || 0) + '" oninput="updateItem(' + index + ', \'vol\', parseFloat(this.value))" />' +
+            '</div>' +
+            '<div class="field-mini">' +
+              '<label>Sat</label>' +
+              '<input type="text" value="' + escapeHtml(item.sat) + '" oninput="updateItem(' + index + ', \'sat\', this.value)" />' +
+            '</div>' +
+            '<div class="field-mini">' +
+              '<label>Harga @</label>' +
+              '<input type="number" value="' + (item.harga || 0) + '" oninput="updateItem(' + index + ', \'harga\', parseFloat(this.value))" />' +
+            '</div>' +
+          '</div>';
         container.appendChild(card);
       });
     }
 
     function render() {
-      const nota = document.getElementById("inNota").value;
-      const kepada = document.getElementById("inKepada").value;
-      const tanggal = document.getElementById("inTanggal").value;
-      const menu = document.getElementById("inMenu").value;
+      var nota = document.getElementById("inNota").value;
+      var kepada = document.getElementById("inKepada").value;
+      var tanggal = document.getElementById("inTanggal").value;
+      var menu = document.getElementById("inMenu").value;
 
       document.getElementById("outNota").textContent = nota;
       document.getElementById("outKepada").textContent = kepada;
       document.getElementById("outTanggal").textContent = tanggal;
       document.getElementById("outMenu").textContent = menu;
 
-      const tbody = document.getElementById("outTableBody");
+      var tbody = document.getElementById("outTableBody");
       tbody.innerHTML = "";
-      let grandTotal = 0;
+      var grandTotal = 0;
 
-      items.forEach((item, idx) => {
-        const jumlah = (item.vol || 0) * (item.harga || 0);
+      items.forEach(function (item, idx) {
+        var jumlah = (item.vol || 0) * (item.harga || 0);
         grandTotal += jumlah;
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td class="text-center">${idx + 1}</td>
-          <td>${escapeHtml(item.nama)}</td>
-          <td class="text-center">${item.vol || 0}</td>
-          <td class="text-center">${escapeHtml(item.sat)}</td>
-          <td class="text-right">${formatAngka(item.harga)}</td>
-          <td class="rp-cell">Rp</td>
-          <td class="val-cell">${formatAngka(jumlah)}</td>
-        `;
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td class="text-center">' + (idx + 1) + '</td>' +
+          '<td>' + escapeHtml(item.nama) + '</td>' +
+          '<td class="text-center">' + (item.vol || 0) + '</td>' +
+          '<td class="text-center">' + escapeHtml(item.sat) + '</td>' +
+          '<td class="text-right">' + formatAngka(item.harga) + '</td>' +
+          '<td class="rp-cell">Rp</td>' +
+          '<td class="val-cell">' + formatAngka(jumlah) + '</td>';
         tbody.appendChild(tr);
       });
 
@@ -814,16 +832,21 @@
 
     function saveCurrentDraft(nota, kepada, tanggal, menu, grandTotal) {
       safeSetLocal("kdmm_invoice_draft", JSON.stringify({
-        nota, kepada, tanggal, menu, items
+        nota: nota,
+        kepada: kepada,
+        tanggal: tanggal,
+        menu: menu,
+        items: items
       }));
       syncCurrentInvoiceToSP(false, grandTotal);
     }
 
     function loadSavedDraft() {
       try {
-        const raw = safeGetLocal("kdmm_invoice_draft");
+        var raw = safeGetLocal("kdmm_invoice_draft");
         if (!raw) return;
-        const draft = JSON.parse(raw);
+        var draft = JSON.parse(raw);
+        if (!draft || typeof draft !== "object") return;
         if (draft.nota !== undefined) document.getElementById("inNota").value = draft.nota;
         if (draft.kepada !== undefined) document.getElementById("inKepada").value = draft.kepada;
         if (draft.tanggal !== undefined) document.getElementById("inTanggal").value = draft.tanggal;
@@ -833,24 +856,25 @@
     }
 
     function syncCurrentInvoiceToSP(showNotice, precomputedTotal) {
-      const nota = document.getElementById("inNota").value.trim();
+      var nota = document.getElementById("inNota").value.trim();
       if (!nota) return;
-      const kepada = document.getElementById("inKepada").value.trim();
-      const tanggal = document.getElementById("inTanggal").value.trim();
-      const menu = document.getElementById("inMenu").value.trim();
-      const total = precomputedTotal !== undefined && precomputedTotal !== null
+      var kepada = document.getElementById("inKepada").value.trim();
+      var tanggal = document.getElementById("inTanggal").value.trim();
+      var menu = document.getElementById("inMenu").value.trim();
+      var total = (precomputedTotal !== undefined && precomputedTotal !== null)
         ? precomputedTotal
-        : items.reduce((acc, it) => acc + ((it.vol || 0) * (it.harga || 0)), 0);
+        : items.reduce(function (acc, it) { return acc + ((it.vol || 0) * (it.harga || 0)); }, 0);
 
-      let savedList = [];
+      var savedList = [];
       try {
-        savedList = JSON.parse(safeGetLocal("kdmm_saved_invoices") || "[]");
+        var parsedList = JSON.parse(safeGetLocal("kdmm_saved_invoices") || "[]");
+        if (Array.isArray(parsedList)) savedList = parsedList;
       } catch (e) {
         savedList = [];
       }
 
-      const idx = savedList.findIndex(x => x.nota === nota);
-      const record = { nota, kepada, tanggal, menu, total: Math.round(total) };
+      var idx = savedList.findIndex(function (x) { return x && x.nota === nota; });
+      var record = { nota: nota, kepada: kepada, tanggal: tanggal, menu: menu, total: Math.round(total) };
       if (idx >= 0) {
         savedList[idx] = record;
       } else {
@@ -860,9 +884,9 @@
       safeSetLocal("kdmm_saved_invoices", JSON.stringify(savedList));
 
       if (showNotice) {
-        const statusEl = document.getElementById("syncStatus");
-        statusEl.textContent = `Nota ${nota} (Rp ${formatAngka(total)}) tersimpan & siap ditarik di SP Invoice.`;
-        setTimeout(() => { statusEl.textContent = ""; }, 4000);
+        var statusEl = document.getElementById("syncStatus");
+        statusEl.textContent = "Nota " + nota + " (Rp " + formatAngka(total) + ") tersimpan & siap ditarik di SP Invoice.";
+        setTimeout(function () { statusEl.textContent = ""; }, 4000);
       }
     }
 
@@ -884,10 +908,10 @@
     }
 
     function parseHargaExcel(str) {
-      let clean = str.replace(/Rp/gi, "").trim();
-      if (clean.includes(",") && clean.includes(".")) {
+      var clean = str.replace(/Rp/gi, "").trim();
+      if (clean.indexOf(",") !== -1 && clean.indexOf(".") !== -1) {
         clean = clean.replace(/\./g, "").replace(",", ".");
-      } else if (clean.includes(",")) {
+      } else if (clean.indexOf(",") !== -1) {
         clean = clean.replace(",", ".");
       } else {
         clean = clean.replace(/\./g, "");
@@ -896,20 +920,20 @@
     }
 
     function importFromExcel() {
-      const raw = document.getElementById("bulkInput").value.trim();
+      var raw = document.getElementById("bulkInput").value.trim();
       if (!raw) return;
-      const lines = raw.split(/\r?\n/);
-      const parsed = [];
+      var lines = raw.split(/\r?\n/);
+      var parsed = [];
 
-      lines.forEach(line => {
-        const cols = line.split("\t");
+      lines.forEach(function (line) {
+        var cols = line.split("\t");
         if (cols.length >= 4) {
-          const nama = cols[0].trim();
-          const vol = parseFloat(cols[1].replace(",", ".")) || 0;
-          const sat = cols[2].trim();
-          const harga = parseHargaExcel(cols[3]);
+          var nama = cols[0].trim();
+          var vol = parseFloat(cols[1].replace(",", ".")) || 0;
+          var sat = cols[2].trim();
+          var harga = parseHargaExcel(cols[3]);
           if (nama) {
-            parsed.push({ nama, vol, sat, harga });
+            parsed.push({ nama: nama, vol: vol, sat: sat, harga: harga });
           }
         }
       });
@@ -941,23 +965,23 @@
     }
 
     function renderSignatures() {
-      const mode = safeGetLocal("kdmm_sig_mode") || "unified";
+      var mode = safeGetLocal("kdmm_sig_mode") || "unified";
       document.getElementById("sigMode").value = mode;
 
-      const sizeManager = safeGetLocal("kdmm_size_manager") || "215";
-      const sizeDirektur = safeGetLocal("kdmm_size_direktur") || "215";
+      var sizeManager = safeGetLocal("kdmm_size_manager") || "215";
+      var sizeDirektur = safeGetLocal("kdmm_size_direktur") || "215";
       document.getElementById("sizeManager").value = sizeManager;
       document.getElementById("valSizeManager").textContent = sizeManager + "px";
       document.getElementById("sizeDirektur").value = sizeDirektur;
       document.getElementById("valSizeDirektur").textContent = sizeDirektur + "px";
 
-      const imgManager = safeGetLocal("kdmm_ttd_manager");
-      const imgDirektur = safeGetLocal("kdmm_ttd_direktur");
+      var imgManager = safeGetLocal("kdmm_ttd_manager");
+      var imgDirektur = safeGetLocal("kdmm_ttd_direktur");
 
       renderSingleSignatureBox("sigBoxManager", {
         img: imgManager,
         width: sizeManager,
-        mode,
+        mode: mode,
         jabatan: "Manager Keuangan",
         nama: "Budi Raharjo, S.E."
       });
@@ -965,48 +989,45 @@
       renderSingleSignatureBox("sigBoxDirektur", {
         img: imgDirektur,
         width: sizeDirektur,
-        mode,
+        mode: mode,
         jabatan: "Direktur",
         nama: "Ipnu Haryono, AAIJ, ICLFP."
       });
     }
 
     function renderSingleSignatureBox(elementId, cfg) {
-      const box = document.getElementById(elementId);
+      var box = document.getElementById(elementId);
       if (cfg.img && cfg.mode === "unified") {
-        box.innerHTML = `
-          <div class="sig-unified-wrap">
-            <img class="sig-unified-img" src="${cfg.img}" alt="${escapeHtml(cfg.jabatan)}" style="width: ${cfg.width}px;" />
-          </div>
-        `;
+        box.innerHTML =
+          '<div class="sig-unified-wrap">' +
+            '<img class="sig-unified-img" src="' + cfg.img + '" alt="' + escapeHtml(cfg.jabatan) + '" style="width: ' + cfg.width + 'px;" />' +
+          '</div>';
       } else if (cfg.img && cfg.mode === "split") {
-        box.innerHTML = `
-          <div>${escapeHtml(cfg.jabatan)}</div>
-          <div class="sig-space">
-            <img class="sig-img-only" src="${cfg.img}" alt="${escapeHtml(cfg.jabatan)}" style="max-width: ${cfg.width}px;" />
-          </div>
-          <div class="sig-name">${escapeHtml(cfg.nama)}</div>
-        `;
+        box.innerHTML =
+          '<div>' + escapeHtml(cfg.jabatan) + '</div>' +
+          '<div class="sig-space">' +
+            '<img class="sig-img-only" src="' + cfg.img + '" alt="' + escapeHtml(cfg.jabatan) + '" style="max-width: ' + cfg.width + 'px;" />' +
+          '</div>' +
+          '<div class="sig-name">' + escapeHtml(cfg.nama) + '</div>';
       } else {
-        box.innerHTML = `
-          <div>${escapeHtml(cfg.jabatan)}</div>
-          <div class="sig-space"></div>
-          <div class="sig-name">${escapeHtml(cfg.nama)}</div>
-        `;
+        box.innerHTML =
+          '<div>' + escapeHtml(cfg.jabatan) + '</div>' +
+          '<div class="sig-space"></div>' +
+          '<div class="sig-name">' + escapeHtml(cfg.nama) + '</div>';
       }
     }
 
     function saveImage(event, key) {
-      const file = event.target.files[0];
+      var file = event.target.files[0];
       if (!file) return;
 
-      const reader = new FileReader();
+      var reader = new FileReader();
       reader.onload = function (e) {
-        const img = new Image();
+        var img = new Image();
         img.onload = function () {
-          const maxDim = 950;
-          let w = img.width;
-          let h = img.height;
+          var maxDim = 950;
+          var w = img.width;
+          var h = img.height;
           if (w > maxDim || h > maxDim) {
             if (w > h) {
               h = Math.round((h * maxDim) / w);
@@ -1017,13 +1038,13 @@
             }
           }
 
-          const canvas = document.createElement("canvas");
+          var canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
-          const ctx = canvas.getContext("2d");
+          var ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
 
-          let compressedDataUrl = canvas.toDataURL("image/png");
+          var compressedDataUrl = canvas.toDataURL("image/png");
           if (compressedDataUrl.length > 900000) {
             compressedDataUrl = canvas.toDataURL("image/jpeg", 0.92);
           }
@@ -1041,10 +1062,10 @@
     }
 
     function loadLogo() {
-      const data = safeGetLocal("kdmm_logo_koperasi");
-      const outLogo = document.getElementById("outLogo");
-      const lockLogo = document.getElementById("lockLogoImg");
-      const lockFallback = document.getElementById("lockLogoFallback");
+      var data = safeGetLocal("kdmm_logo_koperasi");
+      var outLogo = document.getElementById("outLogo");
+      var lockLogo = document.getElementById("lockLogoImg");
+      var lockFallback = document.getElementById("lockLogoFallback");
 
       if (data) {
         outLogo.src = data;
@@ -1057,32 +1078,21 @@
     }
 
     function clearImages() {
-      ["kdmm_logo_koperasi", "kdmm_ttd_manager", "kdmm_ttd_direktur"].forEach(k => safeRemoveLocal(k));
+      ["kdmm_logo_koperasi", "kdmm_ttd_manager", "kdmm_ttd_direktur"].forEach(function (k) { safeRemoveLocal(k); });
       document.getElementById("outLogo").src = "logo.png";
       document.getElementById("lockLogoImg").src = "logo.png";
       renderSignatures();
     }
 
-    document.getElementById("btnUnlock").addEventListener("click", unlockApp);
-    document.getElementById("btnLock").addEventListener("click", lockApp);
-    document.getElementById("pinInput").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        unlockApp();
-      }
-    });
-
-    checkLock();
-    loadSavedDraft();
-    loadLogo();
-    renderSignatures();
-    renderEditor();
-    render();
-
-    const badge = document.getElementById("jsReadyBadge");
-    if (badge) {
-      badge.textContent = "Sistem aktif • v2.1";
-      badge.style.color = "#1b5e20";
+    try {
+      document.getElementById("btnLock").onclick = lockApp;
+      loadSavedDraft();
+      loadLogo();
+      renderSignatures();
+      renderEditor();
+      render();
+    } catch (err) {
+      console.error(err);
     }
   </script>
 </body>
