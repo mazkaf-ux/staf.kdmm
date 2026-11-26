@@ -112,6 +112,12 @@
       display: none;
     }
 
+    .js-badge {
+      font-size: 11px;
+      color: #999;
+      margin-top: 10px;
+    }
+
     /* PANEL INPUT (KIRI) */
     .editor-panel {
       width: 420px;
@@ -422,7 +428,7 @@
       font-size: 13px;
     }
 
-    /* TANDA TANGAN (MENDUKUNG SCREENSHOT LENGKAP MAUPUN MODE TEKS) */
+    /* TANDA TANGAN */
     .signature-section {
       display: flex;
       justify-content: space-between;
@@ -523,9 +529,10 @@
       </div>
       <h3>Akses Terbatas</h3>
       <p>Koperasi Digdaya Mitra Mandiri<br>Masukkan PIN untuk membuka generator invoice.</p>
-      <input type="password" id="pinInput" placeholder="••••••" autocomplete="off" onkeydown="if(event.key==='Enter') unlockApp()" />
-      <button type="button" class="btn btn-primary" style="margin-top: 0;" onclick="unlockApp()">Buka Aplikasi</button>
+      <input type="password" id="pinInput" placeholder="••••••" autocomplete="off" />
+      <button type="button" id="btnUnlock" class="btn btn-primary" style="margin-top: 0;">Buka Aplikasi</button>
       <div id="lockError" class="lock-error">PIN salah. Silakan coba lagi.</div>
+      <div id="jsReadyBadge" class="js-badge">Memuat sistem...</div>
     </div>
   </div>
 
@@ -535,7 +542,7 @@
       <h2>Input Data Invoice</h2>
       <div class="header-actions">
         <a href="sp-invoice.html" class="btn btn-lock" title="Buka Surat Pengantar Invoice">Ke SP Invoice</a>
-        <button type="button" class="btn btn-lock" onclick="lockApp()">Kunci</button>
+        <button type="button" id="btnLock" class="btn btn-lock">Kunci</button>
       </div>
     </div>
 
@@ -678,12 +685,8 @@
         </tfoot>
       </table>
 
-      <!-- TANDA TANGAN MANAGER KEUANGAN & DIREKTUR -->
       <div class="signature-section">
-        <!-- KOLOM KIRI: MANAGER KEUANGAN -->
         <div class="sig-box" id="sigBoxManager"></div>
-
-        <!-- KOLOM KANAN: DIREKTUR -->
         <div class="sig-box" id="sigBoxDirektur"></div>
       </div>
     </div>
@@ -692,16 +695,24 @@
   <script>
     const PIN_RAHASIA = "220403";
 
+    function safeGetSession(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function safeSetSession(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+    function safeRemoveSession(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+    function safeGetLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function safeSetLocal(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+    function safeRemoveLocal(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
     function checkLock() {
-      if (sessionStorage.getItem("kdmm_unlocked") === "true") {
+      if (safeGetSession("kdmm_unlocked") === "true") {
         document.getElementById("lockScreen").style.display = "none";
       }
     }
 
     function unlockApp() {
-      const val = document.getElementById("pinInput").value.trim();
+      const inputEl = document.getElementById("pinInput");
+      const val = (inputEl ? inputEl.value : "").trim();
       if (val === PIN_RAHASIA) {
-        sessionStorage.setItem("kdmm_unlocked", "true");
+        safeSetSession("kdmm_unlocked", "true");
         document.getElementById("lockScreen").style.display = "none";
         document.getElementById("lockError").style.display = "none";
       } else {
@@ -710,7 +721,7 @@
     }
 
     function lockApp() {
-      sessionStorage.removeItem("kdmm_unlocked");
+      safeRemoveSession("kdmm_unlocked");
       document.getElementById("pinInput").value = "";
       document.getElementById("lockScreen").style.display = "flex";
     }
@@ -722,7 +733,7 @@
     ];
 
     function escapeHtml(str) {
-      return String(str ?? "")
+      return String(str == null ? "" : str)
         .replace(/&/g, "&")
         .replace(/</g, "<")
         .replace(/>/g, ">")
@@ -798,23 +809,19 @@
       });
 
       document.getElementById("outGrandTotal").textContent = formatAngka(grandTotal);
-
-      // Simpan otomatis draf nota terkini agar terintegrasi ke SP Invoice
       saveCurrentDraft(nota, kepada, tanggal, menu, grandTotal);
     }
 
     function saveCurrentDraft(nota, kepada, tanggal, menu, grandTotal) {
-      try {
-        localStorage.setItem("kdmm_invoice_draft", JSON.stringify({
-          nota, kepada, tanggal, menu, items
-        }));
-        syncCurrentInvoiceToSP(false, grandTotal);
-      } catch (e) {}
+      safeSetLocal("kdmm_invoice_draft", JSON.stringify({
+        nota, kepada, tanggal, menu, items
+      }));
+      syncCurrentInvoiceToSP(false, grandTotal);
     }
 
     function loadSavedDraft() {
       try {
-        const raw = localStorage.getItem("kdmm_invoice_draft");
+        const raw = safeGetLocal("kdmm_invoice_draft");
         if (!raw) return;
         const draft = JSON.parse(raw);
         if (draft.nota !== undefined) document.getElementById("inNota").value = draft.nota;
@@ -825,19 +832,19 @@
       } catch (e) {}
     }
 
-    function syncCurrentInvoiceToSP(showNotice = false, precomputedTotal = null) {
+    function syncCurrentInvoiceToSP(showNotice, precomputedTotal) {
       const nota = document.getElementById("inNota").value.trim();
       if (!nota) return;
       const kepada = document.getElementById("inKepada").value.trim();
       const tanggal = document.getElementById("inTanggal").value.trim();
       const menu = document.getElementById("inMenu").value.trim();
-      const total = precomputedTotal !== null
+      const total = precomputedTotal !== undefined && precomputedTotal !== null
         ? precomputedTotal
         : items.reduce((acc, it) => acc + ((it.vol || 0) * (it.harga || 0)), 0);
 
       let savedList = [];
       try {
-        savedList = JSON.parse(localStorage.getItem("kdmm_saved_invoices") || "[]");
+        savedList = JSON.parse(safeGetLocal("kdmm_saved_invoices") || "[]");
       } catch (e) {
         savedList = [];
       }
@@ -850,7 +857,7 @@
         savedList.push(record);
       }
 
-      localStorage.setItem("kdmm_saved_invoices", JSON.stringify(savedList));
+      safeSetLocal("kdmm_saved_invoices", JSON.stringify(savedList));
 
       if (showNotice) {
         const statusEl = document.getElementById("syncStatus");
@@ -917,36 +924,35 @@
       }
     }
 
-    /* PENGATURAN TANDA TANGAN SCREENSHOT LENGKAP */
     function saveSigMode(mode) {
-      localStorage.setItem("kdmm_sig_mode", mode);
+      safeSetLocal("kdmm_sig_mode", mode);
       renderSignatures();
     }
 
     function updateSigSize(role, val) {
       if (role === "manager") {
         document.getElementById("valSizeManager").textContent = val + "px";
-        localStorage.setItem("kdmm_size_manager", val);
+        safeSetLocal("kdmm_size_manager", val);
       } else if (role === "direktur") {
         document.getElementById("valSizeDirektur").textContent = val + "px";
-        localStorage.setItem("kdmm_size_direktur", val);
+        safeSetLocal("kdmm_size_direktur", val);
       }
       renderSignatures();
     }
 
     function renderSignatures() {
-      const mode = localStorage.getItem("kdmm_sig_mode") || "unified";
+      const mode = safeGetLocal("kdmm_sig_mode") || "unified";
       document.getElementById("sigMode").value = mode;
 
-      const sizeManager = localStorage.getItem("kdmm_size_manager") || "215";
-      const sizeDirektur = localStorage.getItem("kdmm_size_direktur") || "215";
+      const sizeManager = safeGetLocal("kdmm_size_manager") || "215";
+      const sizeDirektur = safeGetLocal("kdmm_size_direktur") || "215";
       document.getElementById("sizeManager").value = sizeManager;
       document.getElementById("valSizeManager").textContent = sizeManager + "px";
       document.getElementById("sizeDirektur").value = sizeDirektur;
       document.getElementById("valSizeDirektur").textContent = sizeDirektur + "px";
 
-      const imgManager = localStorage.getItem("kdmm_ttd_manager");
-      const imgDirektur = localStorage.getItem("kdmm_ttd_direktur");
+      const imgManager = safeGetLocal("kdmm_ttd_manager");
+      const imgDirektur = safeGetLocal("kdmm_ttd_direktur");
 
       renderSingleSignatureBox("sigBoxManager", {
         img: imgManager,
@@ -968,7 +974,6 @@
     function renderSingleSignatureBox(elementId, cfg) {
       const box = document.getElementById(elementId);
       if (cfg.img && cfg.mode === "unified") {
-        // Mode Screenshot Lengkap: gambar sudah memuat Jabatan + TTD + Stempel + Nama
         box.innerHTML = `
           <div class="sig-unified-wrap">
             <img class="sig-unified-img" src="${cfg.img}" alt="${escapeHtml(cfg.jabatan)}" style="width: ${cfg.width}px;" />
@@ -983,7 +988,6 @@
           <div class="sig-name">${escapeHtml(cfg.nama)}</div>
         `;
       } else {
-        // Tampilan default sebelum screenshot diunggah
         box.innerHTML = `
           <div>${escapeHtml(cfg.jabatan)}</div>
           <div class="sig-space"></div>
@@ -992,7 +996,6 @@
       }
     }
 
-    /* KOMPRESI & PENYIMPANAN GAMBAR OTOMATIS AGAR TIDAK PENUH DI BROWSER */
     function saveImage(event, key) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1020,18 +1023,16 @@
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
 
-          // Gunakan PNG jika transparan/kecil, atau JPEG berkualitas tinggi jika ukuran besar
           let compressedDataUrl = canvas.toDataURL("image/png");
           if (compressedDataUrl.length > 900000) {
             compressedDataUrl = canvas.toDataURL("image/jpeg", 0.92);
           }
 
-          try {
-            localStorage.setItem(key, compressedDataUrl);
+          if (safeSetLocal(key, compressedDataUrl)) {
             loadLogo();
             renderSignatures();
-          } catch (err) {
-            alert("Memori browser penuh. Silakan klik 'Hapus Semua Gambar Tersimpan' terlebih dahulu lalu unggah ulang.");
+          } else {
+            alert("Memori browser penuh. Klik 'Hapus Semua Gambar Tersimpan' terlebih dahulu lalu unggah ulang.");
           }
         };
         img.src = e.target.result;
@@ -1040,7 +1041,7 @@
     }
 
     function loadLogo() {
-      const data = localStorage.getItem("kdmm_logo_koperasi");
+      const data = safeGetLocal("kdmm_logo_koperasi");
       const outLogo = document.getElementById("outLogo");
       const lockLogo = document.getElementById("lockLogoImg");
       const lockFallback = document.getElementById("lockLogoFallback");
@@ -1056,11 +1057,20 @@
     }
 
     function clearImages() {
-      ["kdmm_logo_koperasi", "kdmm_ttd_manager", "kdmm_ttd_direktur"].forEach(k => localStorage.removeItem(k));
+      ["kdmm_logo_koperasi", "kdmm_ttd_manager", "kdmm_ttd_direktur"].forEach(k => safeRemoveLocal(k));
       document.getElementById("outLogo").src = "logo.png";
       document.getElementById("lockLogoImg").src = "logo.png";
       renderSignatures();
     }
+
+    document.getElementById("btnUnlock").addEventListener("click", unlockApp);
+    document.getElementById("btnLock").addEventListener("click", lockApp);
+    document.getElementById("pinInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        unlockApp();
+      }
+    });
 
     checkLock();
     loadSavedDraft();
@@ -1068,6 +1078,12 @@
     renderSignatures();
     renderEditor();
     render();
+
+    const badge = document.getElementById("jsReadyBadge");
+    if (badge) {
+      badge.textContent = "Sistem aktif • v2.1";
+      badge.style.color = "#1b5e20";
+    }
   </script>
 </body>
 </html>
