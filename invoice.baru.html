@@ -46,6 +46,14 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
     }
 
+    .lock-logo {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      margin: 0 auto 12px;
+      display: none;
+    }
+
     .lock-card h3 {
       margin: 0 0 6px;
       color: #1b5e20;
@@ -56,6 +64,7 @@
       margin: 0 0 16px;
       font-size: 12.5px;
       color: #555;
+      line-height: 1.4;
     }
 
     .lock-card input {
@@ -519,8 +528,9 @@
   <!-- LAYAR KUNCI PIN -->
   <div id="lockScreen" class="lock-overlay">
     <div class="lock-card">
+      <img id="lockLogoImg" class="lock-logo logo-sync" src="logo.png" alt="Logo Koperasi" onload="this.style.display='block'" onerror="if(!this.src.startsWith('data:')) this.style.display='none'" />
       <h3>Akses Terbatas</h3>
-      <p>Koperasi Digdaya Mitra Mandiri<br>Masukkan PIN untuk membuka aplikasi.</p>
+      <p><strong>Koperasi Digdaya Mitra Mandiri</strong><br>Masukkan PIN untuk membuka aplikasi.</p>
       <input type="password" id="pinInput" placeholder="••••••" onkeydown="if(event.key==='Enter') unlockApp()" />
       <button type="button" class="btn btn-primary" style="margin-top: 0;" onclick="unlockApp()">Buka Aplikasi</button>
       <div id="lockError" class="lock-error">PIN salah. Silakan coba lagi.</div>
@@ -583,8 +593,8 @@
       </div>
 
       <div class="form-group">
-        <label>Info Rekening Pembayaran</label>
-        <textarea id="inRekening" rows="2" oninput="render()">Bank BRI Cabang Temanggung - No. Rek: 0103-01-002456-30-8 a.n. Koperasi Digdaya Mitra Mandiri</textarea>
+        <label>Info Rekening Pembayaran (Otomatis Tersimpan)</label>
+        <textarea id="inRekening" rows="2" placeholder="Masukkan Nama Bank, Nomor Rekening, dan Atas Nama..." oninput="saveRekening()"></textarea>
       </div>
     </div>
 
@@ -609,7 +619,7 @@
       <summary style="cursor: pointer; font-weight: bold; color: #444;">Pengaturan Logo & Tanda Tangan</summary>
       <div style="margin-top: 10px;">
         <div class="form-group">
-          <label>Logo Koperasi (PNG/JPG)</label>
+          <label>Logo Koperasi (Muncul di Login & Kop Surat)</label>
           <input type="file" accept="image/*" onchange="saveImage(event, 'logoKoperasi')" />
         </div>
 
@@ -646,7 +656,7 @@
     <!-- HALAMAN 1: SURAT PENGANTAR INVOICE -->
     <div id="sheetSuratPengantar" class="doc-sheet page-break-after">
       <div class="kop-surat">
-        <img class="kop-logo logo-sync" src="" alt="Logo" style="display: none;" />
+        <img class="kop-logo logo-sync" src="logo.png" alt="Logo" onload="this.style.display='inline-block'" onerror="if(!this.src.startsWith('data:')) this.style.display='none'" />
         <div class="kop-text">
           <h1>KOPERASI "DIGDAYA MITRA MANDIRI" PCNU TEMANGGUNG</h1>
           <p>Gedung PCNU Lantai 2, Jln. Jenderal Sudirman, No. 60,<br>Temanggung, Jawa Tengah, 56218</p>
@@ -743,7 +753,7 @@
     <!-- HALAMAN 2: RINCIAN INVOICE -->
     <div id="sheetInvoice" class="doc-sheet">
       <div class="kop-surat">
-        <img class="kop-logo logo-sync" src="" alt="Logo" style="display: none;" />
+        <img class="kop-logo logo-sync" src="logo.png" alt="Logo" onload="this.style.display='inline-block'" onerror="if(!this.src.startsWith('data:')) this.style.display='none'" />
         <div class="kop-text">
           <h1>KOPERASI "DIGDAYA MITRA MANDIRI" PCNU TEMANGGUNG</h1>
           <p>Gedung PCNU Lantai 2, Jln. Jenderal Sudirman, No. 60,<br>Temanggung, Jawa Tengah, 56218</p>
@@ -814,6 +824,7 @@
 
   <script>
     const PIN_RAHASIA = "220403";
+    const DEFAULT_REKENING = "Bank BRI Cabang Temanggung - No. Rek: 0103-01-002456-30-8 a.n. Koperasi Digdaya Mitra Mandiri";
 
     function checkLock() {
       if (sessionStorage.getItem("kdmm_unlocked") === "true") {
@@ -842,6 +853,17 @@
       const aktif = document.getElementById("chkSuratPengantar").checked;
       document.getElementById("sheetSuratPengantar").style.display = aktif ? "block" : "none";
       document.getElementById("spFieldsWrapper").style.display = aktif ? "block" : "none";
+    }
+
+    function loadRekening() {
+      const saved = localStorage.getItem("kdmm_rekening");
+      document.getElementById("inRekening").value = saved !== null ? saved : DEFAULT_REKENING;
+    }
+
+    function saveRekening() {
+      const val = document.getElementById("inRekening").value;
+      localStorage.setItem("kdmm_rekening", val);
+      render();
     }
 
     let items = [
@@ -1070,7 +1092,9 @@
         document.querySelectorAll(map[key]).forEach(function (imgEl) {
           if (data) {
             imgEl.src = data;
-            imgEl.style.display = "inline-block";
+            imgEl.style.display = imgEl.id === "lockLogoImg" ? "block" : "inline-block";
+          } else if (key === "logoKoperasi") {
+            imgEl.src = "logo.png";
           } else {
             imgEl.style.display = "none";
           }
@@ -1086,6 +1110,7 @@
     }
 
     checkLock();
+    loadRekening();
     loadImages();
     loadSigSizes();
     renderEditor();
